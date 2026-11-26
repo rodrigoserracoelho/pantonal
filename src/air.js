@@ -50,6 +50,13 @@ export const SCALES = {
   marwa: { group: 'ragas', notes: [0, 1, 4, 6, 9, 11] }, // no Pa
   malkauns: { group: 'ragas', notes: [0, 3, 5, 8, 10] },
   hamsadhwani: { group: 'ragas', notes: [0, 2, 4, 7, 11] },
+  // Ethiopian qenet, the most common types (FSU World Music Online).
+  tizita_major: { group: 'qenet', notes: [0, 2, 4, 7, 9] },
+  tizita_minor: { group: 'qenet', notes: [0, 2, 3, 7, 8] },
+  bati_major: { group: 'qenet', notes: [0, 4, 5, 7, 11] },
+  bati_minor: { group: 'qenet', notes: [0, 3, 5, 7, 10] },
+  ambassel: { group: 'qenet', notes: [0, 1, 5, 7, 8] },
+  anchihoye: { group: 'qenet', notes: [0, 1, 5, 6, 9] },
 };
 
 // The note of the scale nearest to `midi`. No scale has a gap wider than four

@@ -13,6 +13,8 @@ import { LANGUAGES, t, language, setLanguage, onLanguageChange, translatePage, k
 import { createEcho } from './echo.js';
 import { createDrone, droneKind, tanpuraFirstString } from './drone.js';
 import { createRhythm } from './rhythm.js';
+import { createOndes, DIFFUSEURS, DEFAULT_LOUDNESS } from './ondes.js';
+import { ondesLayout, hitTest, drawOndes } from './ondes-stage.js';
 
 applyIcons();
 translatePage();
@@ -29,7 +31,7 @@ const CLUSTER_SECONDS = 0.6; // how long a Free Thinker cluster rings
 const defaultColors = () => Object.fromEntries(DEFAULT_INSTRUMENTS.map((id, i) => [id, COLORS[i]]));
 
 const state = {
-  mode: null, // 'free' | 'chromatic', chosen in the mode dialog
+  mode: null, // 'free' | 'chromatic' | 'air' | 'ondes', chosen in the mode dialog
   tool: 'brush',
   instruments: [...DEFAULT_INSTRUMENTS], // LIBRARY ids of this session, in rail order
   colors: defaultColors(), // instrument id -> layer colour
@@ -61,9 +63,12 @@ const view = { x: 0, y: 0 };
 
 let audio = null; // created on the first Play
 const air = createAir(); // Air Thinker's camera theremin
-const echo = createEcho(air); // Air Thinker's Echo game
-const drone = createDrone(); // Air Thinker's drone to improvise over
-const rhythm = createRhythm(); // Air Thinker's percussion loop
+const ondes = createOndes(); // Ondes Thinker's ondes Martenot
+const echo = createEcho(air); // the Echo game, on the theremin or the ondes
+const drone = createDrone(); // Air and Ondes Thinker's drone to improvise over
+const rhythm = createRhythm(); // Air and Ondes Thinker's percussion loop
+const isLive = () => state.mode === 'air' || state.mode === 'ondes'; // played live, not drawn
+const player = () => (state.mode === 'ondes' ? ondes : air);
 let airError = null; // translation key of why the camera couldn't start, shown on the stage
 let notes = []; // Chromatic Thinker: quantized notes
 let byCol = []; // notes, or Free Thinker voices, by starting column
@@ -139,8 +144,9 @@ function playheadX() {
 }
 
 function render() {
-  if (state.mode === 'air') {
-    renderAir();
+  if (state.mode === 'air' || state.mode === 'ondes') {
+    if (state.mode === 'air') renderAir();
+    else renderOndes();
     requestAnimationFrame(render);
     return;
   }
@@ -540,7 +546,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (state.mode === 'air') return;
+  if (isLive()) return;
   canvas.setPointerCapture(e.pointerId);
   closeScoreMenu();
   if (state.tool === 'pan') {
@@ -719,7 +725,7 @@ function syncToolbar() {
   for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('active', b.dataset.tool === state.tool);
   for (const b of document.querySelectorAll('[data-inst]')) b.classList.toggle('active', b.dataset.inst === state.inst);
   if (state.tool !== 'select') selection.clear();
-  canvas.style.cursor = state.mode === 'air' ? 'default' : state.tool === 'pan' ? 'grab' : 'crosshair';
+  canvas.style.cursor = isLive() ? 'default' : state.tool === 'pan' ? 'grab' : 'crosshair';
   syncSelectBar();
 }
 
@@ -954,7 +960,10 @@ const controls = {
 controls.grid = bindCheckbox('grid');
 controls.loop = bindCheckbox('loop');
 
-const applyVibrato = () => air.setVibrato(state.vibratoDepth, state.vibratoRate);
+const applyVibrato = () => {
+  air.setVibrato(state.vibratoDepth, state.vibratoRate);
+  ondes.setVibrato(state.vibratoDepth, state.vibratoRate);
+};
 controls.vibratoDepth = bindRange('vibratoDepth', (v) => (v ? `${v}` : t('settings.off')), applyVibrato);
 controls.vibratoRate = bindRange('vibratoRate', (v) => t('settings.perSecond', { n: v }), applyVibrato);
 controls.showTheremin = bindCheckbox('showTheremin');
@@ -1301,6 +1310,114 @@ function drawTheremin(antennaX, yOfMidi, toStage, now) {
   ctx.restore();
 }
 
+/* ---- Ondes Thinker ---- */
+
+const ondesFingers = new Map(); // pointerId -> { role, midi, startX }
+const ondesGuide = document.getElementById('ondes-guide');
+let lastRibbonMidi = 60; // where the ring rests between glides
+let ondesLayoutCache = null;
+
+const hideOndesGuide = () => (ondesGuide.hidden = true);
+
+function renderOndes() {
+  const now = performance.now() / 1000;
+  ondes.tick(now);
+  ondesLayoutCache = ondesLayout(W, H);
+  const scale = SCALES[state.airScale].notes;
+  let echoRing = null;
+  if (echo.active) {
+    echo.update(now);
+    if (echo.phase === 'listen' && echo.listening >= 0) echoRing = { midi: echo.target[echo.listening], filled: true };
+    if (echo.phase === 'play' && echo.showTarget) echoRing = { midi: echo.target[echo.matched], filled: false };
+  }
+  const ribbon = [...ondesFingers.values()].filter((f) => f.role === 'ribbon').at(-1);
+  drawOndes(ctx, W, H, ondesLayoutCache, {
+    ondes,
+    scale,
+    key: state.airKey,
+    noteName,
+    now,
+    echoRing,
+    pressedKeys: new Set([...ondesFingers.values()].filter((f) => f.role === 'key').map((f) => f.midi)),
+    ribbonMidi: ribbon?.midi ?? lastRibbonMidi,
+    lastRibbonMidi,
+    defaultLoudness: DEFAULT_LOUDNESS,
+    labels: { louder: t('guide.louder'), softer: t('guide.softer'), intensity: t('ondes.intensity') },
+  });
+}
+
+const stagePoint = (e) => {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+};
+
+// Keys outside the chosen scale are dimmed and don't play.
+function keyPlays(midi) {
+  const notes = SCALES[state.airScale].notes;
+  return !notes || notes.includes((((midi - state.airKey) % 12) + 12) % 12);
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (state.mode !== 'ondes' || !ondesLayoutCache) return;
+  Tone.start(); // must be called inside the touch
+  const { x, y } = stagePoint(e);
+  const hit = hitTest(ondesLayoutCache, x, y);
+  if (!hit || (hit.role === 'key' && !keyPlays(hit.midi))) return;
+  canvas.setPointerCapture(e.pointerId);
+  toggleScaleMenu(false);
+  hideOndesGuide();
+  ondes.start();
+  ondesFingers.set(e.pointerId, { ...hit, startX: x });
+  if (hit.role === 'intensity') ondes.setLoudness(hit.value);
+  else ondes.press(e.pointerId, hit.role, hit.midi);
+  if (hit.role === 'ribbon') lastRibbonMidi = hit.midi;
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  const finger = ondesFingers.get(e.pointerId);
+  if (!finger) return;
+  const { x, y } = stagePoint(e);
+  const layout = ondesLayoutCache;
+  if (finger.role === 'intensity') {
+    ondes.setLoudness(Math.min(1, Math.max(0, (layout.intensity.y + layout.intensity.h - y) / layout.intensity.h)));
+  } else if (finger.role === 'key') {
+    ondes.move(e.pointerId, finger.midi, x - finger.startX); // sideways: vibrato
+  } else {
+    finger.midi = hitTest(layout, Math.max(x, layout.ribbon.x), layout.ribbon.y + 1).midi;
+    lastRibbonMidi = finger.midi;
+    ondes.move(e.pointerId, finger.midi);
+  }
+});
+
+for (const type of ['pointerup', 'pointercancel']) {
+  canvas.addEventListener(type, (e) => {
+    const finger = ondesFingers.get(e.pointerId);
+    if (!finger) return;
+    ondesFingers.delete(e.pointerId);
+    if (finger.role === 'intensity') ondes.setLoudness(null);
+    else ondes.release(e.pointerId);
+  });
+}
+
+// The diffuseurs: one of Martenot's four loudspeakers at a time.
+const diffuseurButtons = document.getElementById('diffuseurs');
+
+function syncDiffuseurs() {
+  for (const button of diffuseurButtons.querySelectorAll('[data-diffuseur]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.diffuseur === ondes.diffuseur));
+  }
+  document.getElementById('diffuseur-desc').textContent = t(`diffuseur.${ondes.diffuseur}.desc`);
+}
+
+for (const button of diffuseurButtons.querySelectorAll('[data-diffuseur]')) {
+  button.addEventListener('click', () => {
+    if (!DIFFUSEURS.includes(button.dataset.diffuseur)) return;
+    ondes.setDiffuseur(button.dataset.diffuseur);
+    syncDiffuseurs();
+  });
+}
+syncDiffuseurs();
+
 /* Scale and key */
 
 const scaleButton = document.querySelector('[data-action="scale"]');
@@ -1308,8 +1425,8 @@ const scaleMenu = document.getElementById('scale-menu');
 
 function applyScale() {
   const scale = SCALES[state.airScale];
-  air.scale = scale.notes;
-  air.key = state.airKey;
+  air.scale = ondes.scale = scale.notes;
+  air.key = ondes.key = state.airKey;
   if (echo.active) echo.setScale(scale.notes, state.airKey);
   if (drone.playing) drone.start(droneSpec());
   const keyed = scale.notes && scale.notes.length < 12;
@@ -1347,10 +1464,12 @@ function renderScaleMenu() {
   )));
   const fact = document.createElement('strong');
   fact.textContent = `${t('scale.didYouKnow')} `;
-  document.getElementById('scale-fact').replaceChildren(fact, t(`fact.${state.airScale}`));
+  // On the ondes, Free means the ribbon, which glides like a theremin.
+  const freeOndes = state.mode === 'ondes' && state.airScale === 'free';
+  document.getElementById('scale-fact').replaceChildren(fact, t(freeOndes ? 'fact.freeOndes' : `fact.${state.airScale}`));
 
-  const hint = { free: 'scale.hint.free', chromatic: 'scale.hint.chromatic' }[state.airScale]
-    ?? { ragas: 'scale.hint.raga', makams: 'scale.hint.makam' }[scale.group] ?? 'scale.hint.scale';
+  const hint = { free: freeOndes ? 'scale.hint.freeOndes' : 'scale.hint.free', chromatic: 'scale.hint.chromatic' }[state.airScale]
+    ?? { ragas: 'scale.hint.raga', makams: 'scale.hint.makam', qenet: 'scale.hint.qenet' }[scale.group] ?? 'scale.hint.scale';
   document.getElementById('scale-hint').textContent = t(hint, { key: keyName(state.airKey), scale: t(`scale.${state.airScale}`) });
   const kind = droneKind(scale.group);
   document.getElementById('drone-hint').textContent = t(`drone.${kind}`, kind === 'tanpura' ? { first: tanpuraFirstString(scale.notes) } : {});
@@ -1372,12 +1491,12 @@ document.getElementById('scale-hear').addEventListener('click', () => {
   Tone.start(); // must be called inside the click
   const scale = SCALES[state.airScale];
   if (!scale.notes) {
-    air.playPhrase([60, 72, 60], 1.2, { glide: true });
+    player().playPhrase([60, 72, 60], 1.2, { glide: true });
     return;
   }
   const root = 60 + state.airKey;
   const up = [...scale.notes.map((n) => root + n), root + 12];
-  air.playPhrase([...up, ...up.slice(0, -1).reverse()], 0.28);
+  player().playPhrase([...up, ...up.slice(0, -1).reverse()], 0.28);
 });
 
 /* Drone */
@@ -1429,8 +1548,15 @@ echoButton.addEventListener('click', async () => {
     return;
   }
   toggleScaleMenu(false);
-  if (!air.running) await startAir();
-  if (air.running) echo.start(SCALES[state.airScale].notes, state.airKey);
+  if (state.mode === 'ondes') {
+    Tone.start(); // must be called inside the click
+    ondes.start();
+    hideOndesGuide();
+  } else if (!air.running) {
+    await startAir();
+    if (!air.running) return;
+  }
+  echo.start(SCALES[state.airScale].notes, state.airKey);
 });
 
 for (const button of document.querySelectorAll('[data-echo]')) {
@@ -1499,6 +1625,11 @@ function setMode(mode) {
   state.mode = mode;
   document.body.dataset.mode = mode;
   airGuide.hidden = true; // renderAir shows it in Air Thinker
+  ondes.releaseAll();
+  ondesFingers.clear();
+  ondesGuide.hidden = mode !== 'ondes';
+  echo.use(player());
+  applyScale(); // the Free hint differs between the two
   toggleScaleMenu(false);
   if (drone.playing) stopDrone();
   if (rhythm.playing) stopRhythm();
@@ -1575,7 +1706,7 @@ function sessionBody() {
 }
 
 function saveSession() {
-  if (!state.mode || state.mode === 'air' || drawing.size || selectGesture || panGesture) return;
+  if (!state.mode || isLive() || drawing.size || selectGesture || panGesture) return;
   // A fresh, still empty session never replaces the saved drawing.
   if (!state.strokes.length && lastSaved === null) return;
   // Building the body is costly for big drawings: only do it after a change.
@@ -1653,6 +1784,7 @@ onLanguageChange(() => {
   if (modeDialog.open) openModeDialog.refresh();
   for (const control of Object.values(controls)) control.refresh?.();
   setPlayButton(state.playing);
+  syncDiffuseurs();
   echo.onChange();
 });
 

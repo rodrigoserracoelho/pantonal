@@ -46,18 +46,18 @@
         <button data-action="score" class="chromatic-only"><span class="icon" data-icon="score"></span><span data-i18n="action.score">Score</span></button>
         <button data-action="export" class="chromatic-only"><span class="icon" data-icon="export"></span><span data-i18n="action.export">Export</span></button>
         <button data-action="settings" class="no-free" aria-pressed="false"><span class="icon" data-icon="settings"></span><span data-i18n="action.settings">Settings</span></button>
-        <button data-action="scale" class="air-only" aria-expanded="false" aria-controls="scale-menu"><span class="icon" data-icon="scale"></span><span class="label">Free</span></button>
-        <button data-action="drone" class="air-only" aria-pressed="false"><span class="icon" data-icon="drone"></span><span data-i18n="action.drone">Drone</span></button>
-        <button data-action="rhythm" class="air-only" aria-pressed="false"><span class="icon" data-icon="drum"></span><span data-i18n="action.rhythm">Rhythm</span></button>
-        <button data-action="echo" class="air-only" aria-pressed="false"><span class="icon" data-icon="echo"></span><span data-i18n="action.echo">Echo</span></button>
-        <button id="play"><span class="icon" data-icon="play"></span><span class="label" data-i18n="action.play">Play</span></button>
+        <button data-action="scale" class="live-only" aria-expanded="false" aria-controls="scale-menu"><span class="icon" data-icon="scale"></span><span class="label">Free</span></button>
+        <button data-action="drone" class="live-only" aria-pressed="false"><span class="icon" data-icon="drone"></span><span data-i18n="action.drone">Drone</span></button>
+        <button data-action="rhythm" class="live-only" aria-pressed="false"><span class="icon" data-icon="drum"></span><span data-i18n="action.rhythm">Rhythm</span></button>
+        <button data-action="echo" class="live-only" aria-pressed="false"><span class="icon" data-icon="echo"></span><span data-i18n="action.echo">Echo</span></button>
+        <button id="play" class="no-ondes"><span class="icon" data-icon="play"></span><span class="label" data-i18n="action.play">Play</span></button>
       </header>
 
       <div id="stage">
         <canvas id="canvas"></canvas>
         <div id="score-menu" hidden></div>
 
-        <!-- Air Thinker: the scale and key the pitch snaps to. -->
+        <!-- Air and Ondes Thinker: the scale and key the pitch snaps to. -->
         <div id="scale-menu" hidden>
           <h4 data-i18n="scale.key">Key</h4>
           <div id="key-options" class="keys"></div>
@@ -70,7 +70,30 @@
           <div id="scale-options"></div>
         </div>
 
-        <!-- Air Thinker: the Echo game. -->
+        <!-- Ondes Thinker: Martenot's four loudspeakers. -->
+        <div id="diffuseurs" class="ondes-only">
+          <div class="diffuseur-buttons" role="group" aria-label="Loudspeakers" data-i18n-attr="aria-label:diffuseur.group">
+            <button data-diffuseur="principal" aria-pressed="true"><span class="icon" data-icon="principal"></span><span>Principal</span></button>
+            <button data-diffuseur="resonance" aria-pressed="false"><span class="icon" data-icon="resonance"></span><span>Résonance</span></button>
+            <button data-diffuseur="metallique" aria-pressed="false"><span class="icon" data-icon="metallique"></span><span>Métallique</span></button>
+            <button data-diffuseur="palme" aria-pressed="false"><span class="icon" data-icon="palme"></span><span>Palme</span></button>
+          </div>
+          <p id="diffuseur-desc"></p>
+        </div>
+
+        <!-- Ondes Thinker: how to play, shown until the first note. -->
+        <div id="ondes-guide" hidden>
+          <h2 data-i18n="ondes.title">Play it like an ondes Martenot</h2>
+          <p class="fact" data-i18n="ondes.fact"></p>
+          <ul>
+            <li><span class="dot pitch"></span><span data-i18n-html="ondes.keys.html"></span></li>
+            <li><span class="dot pitch"></span><span data-i18n-html="ondes.ribbon.html"></span></li>
+            <li><span class="dot volume"></span><span data-i18n-html="ondes.intensity.html"></span></li>
+            <li><span class="dot speaker"></span><span data-i18n-html="ondes.diffuseurs.html"></span></li>
+          </ul>
+        </div>
+
+        <!-- Air and Ondes Thinker: the Echo game. -->
         <div id="echo-panel" hidden>
           <div id="echo-dots"></div>
           <p id="echo-status"></p>
@@ -156,7 +179,7 @@
         <label><span data-i18n="settings.droneVolume">Drone volume</span> <input type="range" id="droneVolume" min="0" max="100" step="5"><output></output></label>
         <label><span data-i18n="settings.rhythmVolume">Rhythm volume</span> <input type="range" id="rhythmVolume" min="0" max="100" step="5"><output></output></label>
         <label><span data-i18n="settings.rhythmSpeed">Rhythm speed</span> <input type="range" id="rhythmSpeed" min="85" max="115" step="5"><output></output></label>
-        <label class="check"><input type="checkbox" id="showTheremin"> <span data-i18n="settings.theremin">Theremin</span></label>
+        <label class="check air-only"><input type="checkbox" id="showTheremin"> <span data-i18n="settings.theremin">Theremin</span></label>
       </footer>
     </main>
   </div>
@@ -186,6 +209,11 @@
         <span class="icon" data-icon="hand"></span>
         <strong data-i18n="mode.air">Air Thinker</strong>
         <span data-i18n="mode.air.desc"></span>
+      </button>
+      <button data-mode="ondes">
+        <span class="icon" data-icon="ondes"></span>
+        <strong data-i18n="mode.ondes">Ondes Thinker</strong>
+        <span data-i18n="mode.ondes.desc"></span>
       </button>
     </div>
     <p id="mode-warning" hidden data-i18n="mode.warning"></p>

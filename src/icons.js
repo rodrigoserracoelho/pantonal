@@ -35,6 +35,11 @@ export const ICONS = {
   strings: icon('<path d="M12 2v7"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 1.2-1 1.6-1 2.6s2 1.4 2 4a4 4 0 0 1-8 0c0-2.6 2-3 2-4s-1-1.4-1-2.6z"/><path d="M10.5 17h3"/>'),
   brass: icon('<path d="M3 10v4"/><path d="M3 12h11"/><path d="M14 9l7-4v14l-7-4z"/><path d="M7 12V8"/><path d="M10 12V8"/>'),
   reed: icon('<path d="M10 2h4"/><path d="M12 2v14"/><path d="M8.5 21h7L12 16z"/><circle cx="14.5" cy="7" r="0.8" fill="currentColor"/><circle cx="14.5" cy="10.5" r="0.8" fill="currentColor"/>'),
+  ondes: icon('<rect x="3" y="3" width="18" height="10" rx="1.5"/><path d="M8 3v6"/><path d="M12 3v6"/><path d="M16 3v6"/><path d="M3 19h18"/><circle cx="14" cy="19" r="2.5"/>'),
+  principal: icon('<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="14" r="4"/><circle cx="12" cy="7" r="1.2"/>'),
+  resonance: icon('<path d="M2 12h3"/><path d="M19 12h3"/><ellipse cx="7.5" cy="12" rx="2" ry="5"/><ellipse cx="12" cy="12" rx="2" ry="5"/><ellipse cx="16.5" cy="12" rx="2" ry="5"/>'),
+  metallique: icon('<path d="M3 21V3h18v18"/><path d="M12 3v2"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/>'),
+  palme: icon('<path d="M12 22c-5-3-8-8-7-16 3 0 5 2 7 5 2-3 4-5 7-5 1 8-2 13-7 16z"/><path d="M9 10v7"/><path d="M12 13v7"/><path d="M15 10v7"/>'),
   drum: icon('<ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v7c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><circle cx="12" cy="8" r="1" fill="currentColor"/>'),
 };
 

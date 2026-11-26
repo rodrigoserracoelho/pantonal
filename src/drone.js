@@ -13,7 +13,7 @@ const RECORDING_SA = 49; // C#3
 const TANPURA_PLUCKS = [0, 0.95, 1.6, 2.25]; // seconds into each cycle
 const TANPURA_CYCLE = 3.8;
 
-export const droneKind = (group) => ({ ragas: 'tanpura', makams: 'dem' }[group] ?? 'shruti');
+export const droneKind = (group) => ({ ragas: 'tanpura', makams: 'dem', qenet: 'root' }[group] ?? 'shruti');
 
 // The tanpura's first string: Pa, or Ma or Ni for ragas that skip Pa.
 export function tanpuraFirstString(notes) {
@@ -150,6 +150,9 @@ export function createDrone() {
         timer = setTimeout(cycle, Math.max(0, (cycleStart - Tone.now() - 0.5) * 1000));
       };
       cycle();
+    } else if (kind === 'root') {
+      // Just the home note: some qenet, like Anchihoye, have no fifth.
+      sustained = [sustain(sa - 12, 0.34, 0.1), sustain(sa, 0.26, 0.13)];
     } else if (kind === 'dem') {
       // A ney holding the home note, a quieter one an octave up, and a soft hum below.
       sustained = [ney(sa, 0.34, 0.09), ney(sa + 12, 0.1, 0.11), sustain(sa - 12, 0.16, 0.07)];

@@ -263,13 +263,18 @@ main {
 
 /* ---- Modes ---- */
 
-/* Free: no grid tools. Air: no drawing at all. */
+/* Free: no grid tools. Air and Ondes: no drawing at all. */
 body[data-mode="free"] .chromatic-only,
 body[data-mode="free"] .no-free,
 body[data-mode="free"] .clear-layer,
 body[data-mode="air"] .chromatic-only,
 body[data-mode="air"] .drawing-only,
-body:not([data-mode="air"]) .air-only {
+body:not([data-mode="air"]) .air-only,
+body[data-mode="ondes"] .chromatic-only,
+body[data-mode="ondes"] .drawing-only,
+body[data-mode="ondes"] .no-ondes,
+body:not([data-mode="ondes"]) .ondes-only,
+body:not([data-mode="air"]):not([data-mode="ondes"]) .live-only {
   display: none !important;
 }
 
@@ -325,7 +330,7 @@ body:not([data-mode="air"]) .air-only {
 
 .modes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 16px;
 }
 
@@ -808,4 +813,99 @@ button.instrument-card:disabled { opacity: 0.35; cursor: default; }
 #air-controls input[type="checkbox"] { width: 18px; height: 18px; }
 
 body.settings-open[data-mode="chromatic"] #controls,
-body.settings-open[data-mode="air"] #air-controls { display: flex; }
+body.settings-open[data-mode="air"] #air-controls,
+body.settings-open[data-mode="ondes"] #air-controls { display: flex; }
+
+/* ---- Ondes Thinker ---- */
+
+#diffuseurs {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: calc(100% - 200px);
+}
+
+.diffuseur-buttons { display: flex; gap: 6px; }
+
+.diffuseur-buttons button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 68px;
+  padding: 6px 8px;
+  border: 2px solid #3a3a3f;
+  border-radius: 10px;
+  background: #1f1f22;
+  color: #bbb;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.diffuseur-buttons .icon svg { width: 22px; height: 22px; }
+.diffuseur-buttons button[aria-pressed="true"] { border-color: #f2d22e; color: #fff; }
+
+#diffuseur-desc {
+  max-width: 300px;
+  margin: 0;
+  color: #999;
+  font-size: 12px;
+  text-align: right;
+}
+
+#ondes-guide {
+  position: absolute;
+  top: 12px;
+  left: 150px; /* right of the intensity key, clear of the loudspeakers */
+  width: min(400px, calc(100% - 166px));
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: rgba(20, 20, 22, 0.88);
+  color: #ccc;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+#ondes-guide[hidden] { display: none; }
+
+#ondes-guide h2 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+#ondes-guide .fact { margin: 0 0 12px; color: #999; font-size: 13px; }
+#ondes-guide ul { margin: 0; padding: 0; list-style: none; }
+#ondes-guide li { display: flex; align-items: baseline; gap: 10px; margin: 6px 0; }
+#ondes-guide strong { color: #fff; }
+
+#ondes-guide .dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  transform: translateY(1px);
+}
+
+#ondes-guide .dot.pitch { background: #2fb9d3; }
+#ondes-guide .dot.volume { background: #f2a35e; }
+#ondes-guide .dot.speaker { background: #f2d22e; }
+
+@media (max-width: 1000px) {
+  #ondes-guide { top: 84px; } /* below the loudspeakers */
+}
+
+@media (max-width: 900px) {
+  #diffuseurs { max-width: none; }
+  .diffuseur-buttons button { min-width: 0; }
+  #diffuseur-desc { display: none; }
+}

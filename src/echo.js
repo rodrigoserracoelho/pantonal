@@ -1,5 +1,5 @@
-// Echo game for Air Thinker: Pantonal plays a short phrase from the current
-// scale, and the player echoes it with the hand. A note counts once the pitch
+// Echo game for Air and Ondes Thinker: Pantonal plays a short phrase from the
+// current scale, and the player echoes it with the hand or on the keys. A note counts once the pitch
 // rests on it for a moment; each success makes the next phrase one note longer.
 
 const NOTE_SECONDS = 0.6; // length of each note when Pantonal plays the phrase
@@ -9,7 +9,9 @@ const FIRST_LENGTH = 3;
 const MAX_LENGTH = 6;
 const PENTATONIC = [0, 2, 4, 7, 9];
 
-export function createEcho(air) {
+// `player` is Air Thinker's theremin or Ondes Thinker's ondes: anything with
+// playPhrase(), `sounding` and `pitch`.
+export function createEcho(player) {
   const echo = {
     active: false,
     phase: 'idle', // 'listen' | 'play' | 'success'
@@ -54,6 +56,11 @@ export function createEcho(air) {
     changed();
   };
 
+  // Switches instrument, e.g. when the mode changes.
+  echo.use = (next) => {
+    player = next;
+  };
+
   echo.replay = () => echo.active && listen();
   echo.next = () => echo.active && newRound();
 
@@ -83,7 +90,7 @@ export function createEcho(air) {
     echo.hint = null;
     echo.showTarget = false;
     listenStart = performance.now() / 1000;
-    const seconds = air.playPhrase(echo.target, NOTE_SECONDS);
+    const seconds = player.playPhrase(echo.target, NOTE_SECONDS);
     timer = setTimeout(() => {
       echo.phase = 'play';
       echo.listening = -1;
@@ -106,11 +113,11 @@ export function createEcho(air) {
       echo.showTarget = true;
       changed();
     }
-    if (!air.sounding) {
+    if (!player.sounding) {
       candidate = null;
       return;
     }
-    const note = Math.round(air.pitch);
+    const note = Math.round(player.pitch);
     if (note !== candidate) {
       candidate = note;
       candidateSince = now;

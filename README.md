@@ -20,7 +20,7 @@ on twelve-note music, hence the name.
 
 Pantonal is an independent project, not affiliated with the House of Music Hungary.
 
-## Three ways to play
+## Four ways to play
 
 - **Free Thinker**: one canvas, no grid. Lines glide through every pitch, and
   vertical lines ring as clusters.
@@ -32,8 +32,9 @@ Pantonal is an independent project, not affiliated with the House of Music Hunga
   One hand sets the pitch (close it to stop the sound), the other the volume,
   with adjustable vibrato. Pitch glides freely like the real instrument, or
   snaps to a scale in any key: major, the minors (natural, harmonic, melodic,
-  Hungarian…), pentatonic, the modes, Turkish makams such as Hicaz, or Indian
-  ragas such as Yaman, Bhairav and Malkauns. Each scale can be heard and comes
+  Hungarian…), pentatonic, the modes, Turkish makams such as Hicaz, Indian
+  ragas such as Yaman, Bhairav and Malkauns, or the Ethiopian qenet (Tizita,
+  Bati, Ambassel, Anchihoye). Each scale can be heard and comes
   with a short "Did you know?", and the **Echo** game plays a phrase for the
   player to echo with their hand. A synthesized **drone** follows the key and
   scale to improvise over: a tanpura for ragas, a ney-like held tonic (dem)
@@ -41,6 +42,13 @@ Pantonal is an independent project, not affiliated with the House of Music Hunga
   real tanpura recording. A **rhythm** loop, a bendir played by Ozan, can play
   along at an adjustable speed. Hand tracking runs entirely in the browser; the
   camera image never leaves the device.
+- **Ondes Thinker**: an ondes Martenot for touch screens. Play the keyboard
+  (wiggle a key sideways for vibrato) or glide along the ribbon in front of it,
+  like the instrument's ring, while the other hand shapes the loudness on the
+  intensity key. The sound comes out of one of Martenot's four loudspeakers,
+  rebuilt as effects: Principal, Résonance (springs), Métallique (a gong) and
+  Palme (12 strings that ring along). It shares Air Thinker's scales, drones,
+  rhythm and Echo game.
 
 The drawing modes autosave in the browser, support undo and redo, and let each
 drawing use up to six instruments from a library of 23.
@@ -82,9 +90,10 @@ host.
 | `src/music.js` | Instrument library, pitch mapping, turning lines into notes, audio engine |
 | `src/musicxml.js`, `src/importxml.js` | MusicXML export and import |
 | `src/air.js` | Air Thinker: camera, hand tracking, the theremin voice and the scales |
-| `src/echo.js` | Air Thinker's Echo game |
-| `src/drone.js` | Air Thinker's drones: tanpura, dem and shruti |
-| `src/rhythm.js` | Air Thinker's bendir rhythm loop |
+| `src/ondes.js`, `src/ondes-stage.js` | Ondes Thinker: the voice and diffuseurs; the keyboard, ribbon and intensity key |
+| `src/echo.js` | The Echo game (Air and Ondes Thinker) |
+| `src/drone.js` | The drones (Air and Ondes Thinker): tanpura, dem and shruti |
+| `src/rhythm.js` | The bendir rhythm loop (Air and Ondes Thinker) |
 | `src/scores.js` | Built-in melodies |
 | `src/icons.js` | The interface icons |
 | `src/i18n.js`, `src/i18n/` | Languages: translation files, note names, the language picker |
